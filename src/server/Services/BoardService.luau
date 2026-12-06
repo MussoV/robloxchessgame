@@ -339,6 +339,7 @@ end
 -- assignments: player -> { color, slot }. Calls `whenEnded` once the match is decided.
 function BoardService.startMatch(assignments: { [Player]: Assignment }, whenEnded: (EndResult) -> ())
 	local s = ChessRules.newState()
+	s.kingCapture = Config.KingCanBeCaptured
 	ownerOf, pieceOf = {}, {}
 	for player, a in assignments do
 		local kind, f, r = ChessRules.slotSquare(a.slot, a.color)
@@ -349,6 +350,7 @@ function BoardService.startMatch(assignments: { [Player]: Assignment }, whenEnde
 		player:SetAttribute("PieceId", id)
 	end
 	state = s
+	DuelService.resetMatch() -- damage carried from duels starts at 0 each match
 	rotation = MoveRotation.new()
 	onEnd = whenEnded
 	active = true
