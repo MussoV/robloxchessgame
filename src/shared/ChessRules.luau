@@ -33,6 +33,9 @@ export type State = {
 	board: { { Piece? } },
 	turn: Color,
 	enPassant: EnPassantInfo?,
+	-- Chess Battles mode: kings can be attacked (the capture starts a duel), so moves that
+	-- leave your own king attackable are allowed and there is no checkmate. Off = standard chess.
+	kingCapture: boolean?,
 }
 
 local ChessRules = {}
@@ -51,7 +54,7 @@ function ChessRules.newState(): State
 	for f = 1, 8 do
 		board[f] = {}
 	end
-	return { board = board, turn = "White", enPassant = nil }
+	return { board = board, turn = "White", enPassant = nil, kingCapture = false }
 end
 
 function ChessRules.get(state: State, f: number, r: number): Piece?
@@ -350,6 +353,7 @@ function ChessRules.clone(state: State): State
 		end
 	end
 	s.turn = state.turn
+	s.kingCapture = state.kingCapture
 	local ep = state.enPassant
 	if ep then
 		s.enPassant = { file = ep.file, rank = ep.rank, victimFile = ep.victimFile, victimRank = ep.victimRank }
@@ -362,6 +366,9 @@ function ChessRules.legalMoves(state: State, f: number, r: number): { Move }
 	local piece = ChessRules.get(state, f, r)
 	if not piece then
 		return {}
+	end
+	if state.kingCapture then
+		return ChessRules.pseudoMoves(state, f, r)
 	end
 	local legal = {}
 	for _, m in ChessRules.pseudoMoves(state, f, r) do

@@ -116,6 +116,31 @@ test("pinned piece cannot leave the pin line", function()
 	assert(#ChessRules.legalMoves(s, 5, 2) == 0)
 end)
 
+test("king capture mode: kings can attack each other and pins don't hold", function()
+	local s = ChessRules.newState()
+	s.kingCapture = true
+	put(s, "K", "White", "e4")
+	put(s, "K", "Black", "e6")
+	play(s, "e4", "e5") -- next to the other king: illegal in standard chess
+	local m = ChessRules.findLegalMove(s, 5, 6, 5, 5)
+	assert(m and m.isCapture, "black king can capture the white king")
+
+	local p = ChessRules.newState()
+	p.kingCapture = true
+	put(p, "K", "White", "e1")
+	put(p, "B", "White", "e2")
+	put(p, "R", "Black", "e8")
+	put(p, "K", "Black", "a8")
+	assert(#ChessRules.legalMoves(p, 5, 2) > 0, "pinned bishop may move")
+end)
+
+test("standard mode: a king can't step next to the other king", function()
+	local s = ChessRules.newState()
+	put(s, "K", "White", "e4")
+	put(s, "K", "Black", "e6")
+	assert(ChessRules.findLegalMove(s, 5, 4, 5, 5) == nil)
+end)
+
 test("pawn promotes to queen", function()
 	local s = ChessRules.newState()
 	put(s, "K", "White", "a1")

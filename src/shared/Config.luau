@@ -8,6 +8,11 @@ local Config = {
 	DuelTimeoutSeconds = 90, -- GUESS: if nobody wins in time, the defender keeps the square
 	PostMatchSeconds = 10,
 
+	-- true: kings can be attacked like any piece (the capture starts a duel; losing it ends the
+	-- round), you may leave your king attackable, and there is no checkmate.
+	-- false: standard chess (a king can never be captured, the round ends on checkmate).
+	KingCanBeCaptured = true,
+
 	SquareSize = 12, -- studs per board square
 	BoardOrigin = Vector3.new(0, 50, 0), -- corner of square a1
 
