@@ -349,6 +349,7 @@ function BoardService.startMatch(assignments: { [Player]: Assignment }, whenEnde
 		player:SetAttribute("PieceId", id)
 	end
 	state = s
+	DuelService.resetMatch() -- damage carried from duels starts at 0 each match
 	rotation = MoveRotation.new()
 	onEnd = whenEnded
 	active = true

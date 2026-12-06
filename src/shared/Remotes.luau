@@ -3,7 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local EVENTS = { "ChoosePiece", "RequestMove", "StateUpdate", "DuelStarted", "DuelEnded" }
+local EVENTS = { "ChoosePiece", "RequestMove", "StateUpdate", "DuelStarted", "DuelEnded", "CombatInput", "CombatFeedback" }
 local FUNCTIONS = { "GetLegalMoves" }
 
 local folder: Folder
@@ -47,5 +47,7 @@ return {
 	StateUpdate = ev("StateUpdate"), -- server -> clients: phase, board snapshot, turn, timers
 	DuelStarted = ev("DuelStarted"), -- server -> clients
 	DuelEnded = ev("DuelEnded"), -- server -> clients
+	CombatInput = ev("CombatInput"), -- client -> server: (action, arg1, arg2) during a duel
+	CombatFeedback = ev("CombatFeedback"), -- server -> clients: (attackerId, targetId, skillName, damage, outcome)
 	GetLegalMoves = fn("GetLegalMoves"), -- client -> server: legal targets for your piece
 }
