@@ -10,8 +10,9 @@ local Config = {
 
 	-- true: kings can be attacked like any piece (the capture starts a duel; losing it ends the
 	-- round), you may leave your king attackable, and there is no checkmate.
-	-- false: standard chess (a king can never be captured, the round ends on checkmate).
-	KingCanBeCaptured = true,
+	-- false (chosen by Santiago): standard chess. A king can never be captured, the round ends on
+	-- checkmate, and it is an automatic draw when neither side has enough pieces to checkmate.
+	KingCanBeCaptured = false,
 
 	SquareSize = 12, -- studs per board square
 	BoardOrigin = Vector3.new(0, 50, 0), -- corner of square a1

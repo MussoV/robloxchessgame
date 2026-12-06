@@ -193,6 +193,9 @@ local function checkGameOver(): boolean
 	elseif status == "stalemate" then
 		finishMatch(nil, "stalemate")
 		return true
+	elseif status == "draw" then
+		finishMatch(nil, "draw: not enough pieces to checkmate")
+		return true
 	end
 	return false
 end
@@ -357,7 +360,9 @@ function BoardService.startMatch(assignments: { [Player]: Assignment }, whenEnde
 	busy = false
 	buildBoard()
 	placeAll()
-	startTurn()
+	if not checkGameOver() then -- e.g. only kings: automatic draw
+		startTurn()
+	end
 end
 
 function BoardService.isActive(): boolean
