@@ -402,11 +402,40 @@ function ChessRules.hasAnyLegalMove(state: State, color: Color): boolean
 	return false
 end
 
--- "ongoing" | "checkmate" | "stalemate" | "kingLost", from the view of the side to move.
+-- True when neither side can ever checkmate: no pawns, rooks or queens left, and at most
+-- king + one bishop or knight against king, or king + bishop against king + bishop with both
+-- bishops on the same square color.
+function ChessRules.insufficientMaterial(state: State): boolean
+	local minors: { [Color]: { { kind: Kind, squareColor: number } } } = { White = {}, Black = {} }
+	for f = 1, 8 do
+		for r = 1, 8 do
+			local p = state.board[f][r]
+			if p and p.kind ~= "K" then
+				if p.kind == "P" or p.kind == "R" or p.kind == "Q" then
+					return false
+				end
+				table.insert(minors[p.color], { kind = p.kind, squareColor = (f + r) % 2 })
+			end
+		end
+	end
+	local w, b = minors.White, minors.Black
+	if #w + #b <= 1 then
+		return true -- K v K, K+B v K, K+N v K
+	end
+	if #w == 1 and #b == 1 and w[1].kind == "B" and b[1].kind == "B" then
+		return w[1].squareColor == b[1].squareColor
+	end
+	return false
+end
+
+-- "ongoing" | "checkmate" | "stalemate" | "draw" | "kingLost", from the view of the side to move.
 function ChessRules.status(state: State): string
 	local kf = ChessRules.findKing(state, state.turn)
 	if not kf then
 		return "kingLost"
+	end
+	if not state.kingCapture and ChessRules.insufficientMaterial(state) then
+		return "draw"
 	end
 	if ChessRules.hasAnyLegalMove(state, state.turn) then
 		return "ongoing"

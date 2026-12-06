@@ -43,7 +43,9 @@ happen straight away: the two players fight a 1v1 duel and the winner keeps (or 
   hold the team up. If your side's turn times out, your side's rotation resets.
 - **Captures:** start a duel. Attacker wins: the move happens and the defender is out. Defender
   wins: the attacker is removed and the defender stays. Timeout counts as a defender win.
-- **Game end:** checkmate, stalemate (draw), a king lost in a duel, or one side has no players.
+- **Game end:** checkmate, stalemate (draw), automatic draw when neither side has enough pieces to
+  checkmate (for example only the two kings), a king lost in a duel, or one side has no players.
+  Kings follow normal chess: they can't be captured (`Config.KingCanBeCaptured = false`).
 - **Promotion:** automatic queen. **En passant** duels pass `enPassant = true` so the pawn kit can
   add its extra skill.
 - **Leaving:** a leaver's piece stays on the board with nobody controlling it and can be captured
@@ -56,5 +58,5 @@ click light combo (4 hits), hold F block (tap just before a hit for a perfect bl
 E / R / T skills (queen also Y), G ultimate once the ultimate meter is full. The meter fills from
 damage dealt and taken and resets every duel. A pawn that captured en passant also gets Passing
 Strike on T. The duel winner heals half the HP the duel cost them and carries the rest into
-their next duel this match. Losing the king's duel ends the round. All numbers live in
+their next duel this match. A king only duels when it attacks; losing that duel ends the round. All numbers live in
 `PieceKits.luau`.
