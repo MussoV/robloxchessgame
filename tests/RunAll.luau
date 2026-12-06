@@ -6,6 +6,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local ChessRules = require(Shared.ChessRules)
 local TeamFill = require(Shared.TeamFill)
 local Config = require(Shared.Config)
+local MoveRotation = require(Shared.MoveRotation)
 
 local function sq(name: string): (number, number)
 	return string.byte(name, 1) - 96, tonumber(string.sub(name, 2, 2)) :: number
@@ -153,6 +154,35 @@ test("lobby picks honoured only inside the priority set", function()
 	assert(slots.b == "K", "b picked king")
 	assert(slots.c ~= nil and string.sub(slots.c, 1, 1) ~= "P", "no pawn slot exists for a team of 3")
 	assert(slots.a ~= nil and slots.a ~= slots.c)
+end)
+
+test("rotation: A moves, then B and C before A again", function()
+	local rot = MoveRotation.new()
+	local all = { "A", "B", "C" }
+	assert(MoveRotation.canMove(rot, "White", "A", all))
+	MoveRotation.record(rot, "White", "A", all)
+	assert(not MoveRotation.canMove(rot, "White", "A", all), "A must wait")
+	assert(MoveRotation.canMove(rot, "White", "B", all))
+	MoveRotation.record(rot, "White", "B", all)
+	assert(not MoveRotation.canMove(rot, "White", "A", all), "A still waits for C")
+	MoveRotation.record(rot, "White", "C", all)
+	assert(MoveRotation.canMove(rot, "White", "A", all), "everyone moved: A free again")
+	MoveRotation.record(rot, "White", "A", all)
+	assert(not MoveRotation.canMove(rot, "White", "A", all), "new cycle")
+	assert(MoveRotation.canMove(rot, "White", "C", all))
+end)
+
+test("rotation: stuck teammates don't block the team", function()
+	local rot = MoveRotation.new()
+	MoveRotation.record(rot, "White", "A", { "A", "B" })
+	-- B has no legal move right now, so only A is a candidate
+	assert(MoveRotation.canMove(rot, "White", "A", { "A" }))
+end)
+
+test("rotation: teams are tracked separately", function()
+	local rot = MoveRotation.new()
+	MoveRotation.record(rot, "White", "A", { "A", "B" })
+	assert(MoveRotation.canMove(rot, "Black", "A", { "A", "B" }))
 end)
 
 return function()

@@ -3,9 +3,10 @@
 -- player's character standing on its piece's square, validates every move request and hands
 -- captures to DuelService.
 --
--- Turn model (GUESS, to confirm): sides alternate as in chess. On a side's turn, any player of
--- that side may move their own piece; the first legal move wins. If nobody moves within
--- Config.TurnSeconds, the turn passes to the other side.
+-- Turn model: sides alternate as in chess. On a side's turn, any player of that side who is
+-- allowed by the move rotation (see MoveRotation) may move their own piece; the first legal
+-- move wins. If nobody moves within Config.TurnSeconds, the turn passes to the other side and
+-- that side's rotation resets (GUESS, so AFK teammates can't freeze the team).
 
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
@@ -14,6 +15,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local ChessRules = require(Shared:WaitForChild("ChessRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local MoveRotation = require(Shared:WaitForChild("MoveRotation"))
 local DuelService = require(script.Parent:WaitForChild("DuelService"))
 
 type Color = ChessRules.Color
@@ -35,6 +37,25 @@ local lastRequest: { [Player]: number } = {}
 local connections: { RBXScriptConnection } = {}
 local boardFolder: Folder? = nil
 local onEnd: ((EndResult) -> ())? = nil
+local rotation = MoveRotation.new()
+
+-- Pieces on `color` that a player controls and that have at least one legal move.
+local function candidates(color: Color): { string }
+	local out = {}
+	local s = state
+	if not s then
+		return out
+	end
+	for f = 1, 8 do
+		for r = 1, 8 do
+			local p = s.board[f][r]
+			if p and p.color == color and ownerOf[p.id] and #ChessRules.legalMoves(s, f, r) > 0 then
+				table.insert(out, p.id)
+			end
+		end
+	end
+	return out
+end
 
 local function squareCenter(f: number, r: number): Vector3
 	local s = Config.SquareSize
@@ -90,6 +111,7 @@ end
 
 local function snapshot()
 	local pieces = {}
+	local turnCandidates = if state and active then candidates(state.turn) else {}
 	if state then
 		for f = 1, 8 do
 			for r = 1, 8 do
@@ -103,6 +125,9 @@ local function snapshot()
 						file = f,
 						rank = r,
 						userId = if owner then owner.UserId else 0,
+						-- true = already moved this cycle and must wait for teammates
+						waiting = p.color == state.turn
+							and not MoveRotation.canMove(rotation, p.color, p.id, turnCandidates),
 					})
 				end
 			end
@@ -182,7 +207,8 @@ startTurn = function()
 	broadcast()
 	task.delay(Config.TurnSeconds, function()
 		if active and not busy and turnToken == myToken and state then
-			-- nobody moved: pass the turn (GUESS)
+			-- nobody moved: pass the turn and reset that side's rotation (GUESS)
+			MoveRotation.reset(rotation, state.turn)
 			state.turn = ChessRules.other(state.turn)
 			state.enPassant = nil
 			if not checkGameOver() then
@@ -220,6 +246,9 @@ local function canAct(player: Player): (boolean, number?, number?)
 	if not piece or piece.color ~= s.turn then
 		return false
 	end
+	if not MoveRotation.canMove(rotation, piece.color, id, candidates(piece.color)) then
+		return false -- already moved; teammates go first
+	end
 	return true, f, r
 end
 
@@ -241,6 +270,9 @@ local function onRequestMove(player: Player, toFile: any, toRank: any)
 	if not move then
 		return
 	end
+	local mover = s.board[f][r] :: ChessRules.Piece
+	-- A capture attempt counts as this player's move even if they lose the duel.
+	MoveRotation.record(rotation, mover.color, mover.id, candidates(mover.color))
 
 	if not move.isCapture then
 		ChessRules.applyMove(s, move)
@@ -317,6 +349,7 @@ function BoardService.startMatch(assignments: { [Player]: Assignment }, whenEnde
 		player:SetAttribute("PieceId", id)
 	end
 	state = s
+	rotation = MoveRotation.new()
 	onEnd = whenEnded
 	active = true
 	busy = false

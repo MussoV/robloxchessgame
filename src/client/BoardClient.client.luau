@@ -84,7 +84,7 @@ local function refreshHighlights()
 		return
 	end
 	local mine = myPiece(snap)
-	if not mine or mine.color ~= snap.turn then
+	if not mine or mine.color ~= snap.turn or mine.waiting then
 		return
 	end
 	local ok, moves = pcall(function()
@@ -124,7 +124,10 @@ local function updateLabel()
 		else
 			local left = math.max(0, math.floor(snap.turnEndsAt - Workspace:GetServerTimeNow()))
 			local yours = mine and mine.color == snap.turn
-			label.Text = who .. (if yours then "Your side to move" else tostring(snap.turn) .. " to move") .. " (" .. left .. "s)"
+			local status = if not yours then tostring(snap.turn) .. " to move"
+				elseif mine.waiting then "Wait: teammates must move first"
+				else "Your side to move"
+			label.Text = who .. status .. " (" .. left .. "s)"
 		end
 	else
 		picker.Visible = phase == "Lobby" or phase == "Intermission"

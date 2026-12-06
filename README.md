@@ -11,6 +11,7 @@ happen straight away: the two players fight a 1v1 duel and the winner keeps (or 
 | `src/shared/Config.luau` | ReplicatedStorage.Shared | All tunables (team size, timers, fill order, duel tiers) |
 | `src/shared/ChessRules.luau` | ReplicatedStorage.Shared | Pure chess rules: moves, check, castling, en passant, promotion, game status |
 | `src/shared/TeamFill.luau` | ReplicatedStorage.Shared | Splits players into teams, assigns pieces by fill priority |
+| `src/shared/MoveRotation.luau` | ReplicatedStorage.Shared | Per-team rule: everyone moves once before anyone moves again |
 | `src/shared/Remotes.luau` | ReplicatedStorage.Shared | Creates / finds every RemoteEvent and RemoteFunction |
 | `src/server/Services/RoundService.luau` | ServerScriptService.Server | Lobby -> intermission -> match -> results loop |
 | `src/server/Services/BoardService.luau` | ServerScriptService.Server | Server-authoritative board, turn timer, move validation, duel hand-off |
@@ -33,6 +34,9 @@ happen straight away: the two players fight a 1v1 duel and the winner keeps (or 
   set (with 3 players nobody can be a pawn).
 - **Turns:** sides alternate. On your side's turn, any of your players may move their own piece;
   the first legal move counts. No move in 20 s and the turn passes.
+- **Move rotation:** once you move, every teammate who can move must move before you can move
+  again (A moves, then B and C, then A is free). Teammates whose piece has no legal move don't
+  hold the team up. If your side's turn times out, your side's rotation resets.
 - **Captures:** start a duel. Attacker wins: the move happens and the defender is out. Defender
   wins: the attacker is removed and the defender stays. Timeout counts as a defender win.
 - **Game end:** checkmate, stalemate (draw), a king lost in a duel, or one side has no players.
